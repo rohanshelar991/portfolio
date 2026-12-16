@@ -20,14 +20,18 @@ export async function POST(request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u_email)) {
     return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
   }
-  const fromEmail = process.env.RESEND_FROM || "Portfolio <onboarding@resend.dev>";
-  const adminEmail = process.env.CONTACT_EMAIL || "rmshelar11@gmail.com";
+  const adminEmail = "rmshelar11@gmail.com";
   const resendApiKey = process.env.RESEND_API_KEY;
+  const fromEmail = process.env.RESEND_FROM || (
+    process.env.VERCEL === "1" ? null : "Portfolio <onboarding@resend.dev>"
+  );
 
-  if (!resendApiKey) {
+  if (!resendApiKey || !fromEmail) {
     return NextResponse.json(
-      { error: "Email delivery is not configured. Please try again later." },
-      { status: 500 }
+      {
+        error: "Contact email is not configured. Please email rmshelar11@gmail.com directly.",
+      },
+      { status: 503 }
     );
   }
 
