@@ -1,8 +1,6 @@
 "use client";
 
-import Image from "next/image";
 import toast from "react-hot-toast";
-import useIsMobileStore from "@/stores/isMobileStore";
 import { useState } from "react";
 
 const ContactForm = () => {
@@ -13,59 +11,58 @@ const ContactForm = () => {
 
   const [loading, setLoading] = useState(false);
 
-  const isMobile = useIsMobileStore((state) => state.isMobile);
-
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setLoading(true);
+    if (loading) return;
 
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      toast.error("Please enter your name, email, and message.");
+      return;
+    }
+
+    setLoading(true);
     const notification = toast.loading("Loading ....", {
       position: "bottom-right",
     });
 
-    if (name == "" || email == "") {
-      setLoading(false);
-      toast.error("Please enter your name and email.", {
-        id: notification,
-      });
-      // isMobile && alert("Please enter all the fields.");
-    } else {
+    try {
       const emailresponse = await fetch("/api/email", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          u_name: name,
-          u_email: email,
-          u_phone: phone,
-          u_message: message,
+          u_name: name.trim(),
+          u_email: email.trim(),
+          u_phone: phone.trim(),
+          u_message: message.trim(),
         }),
       });
 
-      if (emailresponse.status === 200) {
+      const responseBody = await emailresponse.json().catch(() => ({}));
+      if (emailresponse.ok) {
         toast.success(
           "Thank you for contacting me! Will get back to you soon.",
-          {
-            id: notification,
-          }
+          { id: notification }
         );
-        // isMobile &&
-        //   alert("Thank you for contacting me! Will get back to you soon.");
+        setName("");
+        setEmail("");
+        setPhone("");
+        setMessage("");
       } else {
-        toast.error("Failed to contact, please try again later!", {
+        toast.error(responseBody.error || "Failed to send. Please try again later.", {
           id: notification,
         });
-        // isMobile && alert("Failed to contact, please try again later!");
       }
-
-      setName("");
-      setEmail("");
-      setPhone("");
-      setMessage("");
+    } catch {
+      toast.error("Could not reach the email service. Please try again later.", {
+        id: notification,
+      });
+    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form className="form">
+    <form className="form" onSubmit={handleSubmit}>
       <div className="flex-column">
         <label>Name </label>
       </div>
@@ -87,6 +84,8 @@ const ContactForm = () => {
           className="input"
           placeholder="Enter your Name"
           name="name"
+          autoComplete="name"
+          required
         />
       </div>
 
@@ -111,6 +110,8 @@ const ContactForm = () => {
           className="input"
           placeholder="Enter your Email"
           name="email"
+          autoComplete="email"
+          required
         />
       </div>
       <div className="flex-column">
@@ -158,6 +159,7 @@ const ContactForm = () => {
           className="input"
           placeholder="Enter your Message"
           name="message"
+          required
         />
       </div>
 
@@ -165,7 +167,6 @@ const ContactForm = () => {
         className="button-submit"
         disabled={loading}
         type="submit"
-        onClick={handleSubmit}
       >
         {loading ? (
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-r-2 border-l-2 border-white"></div>

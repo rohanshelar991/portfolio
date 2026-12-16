@@ -2,10 +2,11 @@
 
 import { Html, useProgress } from "@react-three/drei";
 import useLoaderStore from "@/stores/loader";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 const Preloader = () => {
+  const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
   const isHome = pathname === "/";
   const { progress, active } = useProgress();
@@ -19,6 +20,15 @@ const Preloader = () => {
     // Only control loading on the homepage
     if (!isHome) {
       setLoadingState(false);
+      return;
+    }
+
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    if (mobile) {
+      setIsMobile(true);
+      setIsLoading(100);
+      setLoadingState(false);
+      document.documentElement.style.overflow = "";
       return;
     }
 
@@ -53,7 +63,7 @@ const Preloader = () => {
   }, [isHome, progress, setIsLoading, setLoadingState]);
 
   // Only render overlay on homepage and if models not yet loaded
-  if (!isHome) return null;
+  if (!isHome || isMobile) return null;
 
   // let alreadyLoaded = false;
   // try {

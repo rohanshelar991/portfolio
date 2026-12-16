@@ -3,14 +3,30 @@ import WelcomeTemplate from "@/components/emails/WelcomeTemplate";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
-  const { u_name, u_email, u_phone, u_message } = await request.json();
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Please submit a valid contact form." }, { status: 400 });
+  }
+
+  const { u_name, u_email, u_phone, u_message } = body;
+  if (!u_name?.trim() || !u_email?.trim() || !u_message?.trim()) {
+    return NextResponse.json(
+      { error: "Name, email, and message are required." },
+      { status: 400 }
+    );
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u_email)) {
+    return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+  }
   const fromEmail = process.env.RESEND_FROM || "Portfolio <onboarding@resend.dev>";
   const adminEmail = process.env.CONTACT_EMAIL || "rmshelar11@gmail.com";
   const resendApiKey = process.env.RESEND_API_KEY;
 
   if (!resendApiKey) {
     return NextResponse.json(
-      { error: "Email service is not configured. Add RESEND_API_KEY to enable contact delivery.", status: 500 },
+      { error: "Email delivery is not configured. Please try again later." },
       { status: 500 }
     );
   }
@@ -21,6 +37,7 @@ export async function POST(request) {
     const { error } = await resend.emails.send({
       from: fromEmail,
       to: [adminEmail],
+      replyTo: u_email,
       subject: "Portfolio Contact Enquiry",
       react: WelcomeTemplate({
         u_name,
@@ -32,26 +49,20 @@ export async function POST(request) {
       }),
     });
 
-    const { error: uerror } = await resend.emails.send({
-      from: fromEmail,
-      to: [u_email],
-      subject: "Thank you for contacting",
-      react: WelcomeTemplate({
-        u_name,
-        u_email,
-        u_phone,
-        u_message,
-        u_user: "user",
-        adminEmail,
-      }),
-    });
-
-    if (error || uerror) {
-      return NextResponse.json({ error, status: 500 });
+    if (error) {
+      console.error("Contact email delivery failed:", error);
+      return NextResponse.json(
+        { error: "Your message could not be sent. Please try again later." },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ status: 200 });
   } catch (error) {
-    return NextResponse.json({ error, status: 500 });
+    console.error("Contact email delivery failed:", error);
+    return NextResponse.json(
+      { error: "Your message could not be sent. Please try again later." },
+      { status: 502 }
+    );
   }
 }

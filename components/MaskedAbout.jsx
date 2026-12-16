@@ -1,11 +1,9 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import ScrollTrigger from "gsap/dist/ScrollTrigger";
-import { ScrollToPlugin } from "gsap/dist/ScrollToPlugin";
+import { useRef, useEffect, useState } from "react";
 
 export default function MaskedAbout() {
+  const [isMobile, setIsMobile] = useState(true);
   const container = useRef(null);
   const stickyMask = useRef(null);
   const contentDiv = useRef(null);
@@ -15,86 +13,85 @@ export default function MaskedAbout() {
   const paragraph4 = useRef(null);
   const paragraph5 = useRef(null);
 
-  gsap.registerPlugin(ScrollToPlugin);
-
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Set initial mask size
-    gsap.set(stickyMask.current, {
-      maskSize: "80%",
-      webkitMaskSize: "80%",
-    });
-
-    // Set initial content opacity
-    gsap.set(contentDiv.current, {
-      opacity: 1,
-    });
-
-    // Set initial opacity and position for all paragraphs
-    const paragraphs = [paragraph1, paragraph2, paragraph3, paragraph4, paragraph5];
-    paragraphs.forEach(paragraph => {
-      if (paragraph.current) {
-        gsap.set(paragraph.current, {
-          opacity: 0,
-          y: 30,
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    setIsMobile(mobileQuery.matches);
+    if (mobileQuery.matches) {
+      const paragraphs = [paragraph1, paragraph2, paragraph3, paragraph4, paragraph5]
+        .map((paragraph) => paragraph.current)
+        .filter(Boolean);
+      const observer = new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("about_story_visible");
+            currentObserver.unobserve(entry.target);
+          }
         });
-      }
-    });
+      }, { threshold: 0.12 });
+      paragraphs.forEach((paragraph) => observer.observe(paragraph));
+      return () => observer.disconnect();
+    }
 
-    // Create the scroll-triggered animation for mask
-    gsap.to(stickyMask.current, {
-      maskSize: "9200%",
-      webkitMaskSize: "9200%",
-      ease: "power2.in",
-      scrollTrigger: {
-        trigger: container.current,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: true,
-        pin: stickyMask.current,
-        pinSpacing: false,
-        markers: false, // Set to true for debugging
-      },
-    });
+    let cancelled = false;
+    const animations = [];
+    const setupDesktopAnimation = async () => {
+      const [{ gsap }, { default: ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/dist/ScrollTrigger"),
+      ]);
+      if (cancelled) return;
+      setIsMobile(false);
+      gsap.registerPlugin(ScrollTrigger);
 
-    // Calculate timing for each paragraph
-    const totalParagraphs = 5;
-    const startPercentage = 60;
-    const endPercentage = 80;
-    const totalRange = endPercentage - startPercentage;
-    const stepSize = totalRange / totalParagraphs;
+      gsap.set(stickyMask.current, { maskSize: "80%", webkitMaskSize: "80%" });
+      gsap.set(contentDiv.current, { opacity: 1 });
+      const paragraphs = [paragraph1, paragraph2, paragraph3, paragraph4, paragraph5];
+      paragraphs.forEach((paragraph) => {
+        if (paragraph.current) gsap.set(paragraph.current, { opacity: 0, y: 30 });
+      });
 
-    // Create individual scroll-triggered animations for each paragraph
-    paragraphs.forEach((paragraph, index) => {
-      if (paragraph.current) {
-        const paragraphStart = startPercentage + (index * stepSize);
-        const paragraphEnd = startPercentage + ((index + 1) * stepSize);
-        
-        // Create a timeline for each paragraph with smooth transitions
+      animations.push(gsap.to(stickyMask.current, {
+        maskSize: "9200%",
+        webkitMaskSize: "9200%",
+        ease: "power2.in",
+        scrollTrigger: {
+          trigger: container.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          pin: stickyMask.current,
+          pinSpacing: false,
+        },
+      }));
+
+      const stepSize = 20 / paragraphs.length;
+      paragraphs.forEach((paragraph, index) => {
+        if (!paragraph.current) return;
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: container.current,
-            start: `${paragraphStart}% top`,
-            end: `${paragraphEnd}% top`,
-            scrub: 1, // Smooth scrubbing
-            markers: false, // Set to true for debugging
+            start: `${60 + index * stepSize}% top`,
+            end: `${60 + (index + 1) * stepSize}% top`,
+            scrub: 1,
           },
         });
-
-        // Animate the paragraph with slide-up and fade-in
         tl.to(paragraph.current, {
           opacity: 1,
           display: "block",
-          y: 0, // Slide up to final position
+          y: 0,
           duration: 0.8,
           ease: "power2.out",
         });
-      }
-    });
-
+        animations.push(tl);
+      });
+    };
+    setupDesktopAnimation();
     return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      cancelled = true;
+      animations.forEach((animation) => {
+        animation.scrollTrigger?.kill();
+        animation.kill();
+      });
     };
   }, []);
 
@@ -104,14 +101,19 @@ export default function MaskedAbout() {
         <div ref={container} className="maskcontainer">
           <div ref={stickyMask} className="stickyMask relative">
             <video
+              ref={(video) => {
+                if (video && window.matchMedia("(max-width: 767px)").matches) {
+                  video.pause();
+                }
+              }}
               src="/assets/about-video.mp4"
-              autoPlay
+              autoPlay={!isMobile}
               loop
               muted
               playsInline
               draggable={false}
-              preload="metadata"
-              poster="/about/about-bg.png"
+              preload={isMobile ? "none" : "metadata"}
+              poster="/assets/about-bg.png"
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div

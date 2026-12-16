@@ -10,7 +10,10 @@ const AppContentGate = ({ children }) => {
 
   // Render children but keep them visually hidden until loadingState is false
   return (
-    <div style={{ visibility: isHome && loadingState ? "hidden" : "visible" }}>
+    <div
+      className="app-content-gate"
+      style={{ visibility: isHome && loadingState ? "hidden" : "visible" }}
+    >
       {children}
     </div>
   );

@@ -121,4 +121,5 @@
 @font-face {
   font-family: "osiris";
   src: url("https://hetref.github.io/portfolio-assets/fonts/osiris/Osiris.otf"); /*URL to font*/
+  font-display: swap;
 }

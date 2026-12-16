@@ -30,10 +30,11 @@ const IKnow = () => {
                   <div className="whatiknow_box_skill_progress">
                     <motion.div
                       className="whatiknow_box_skill_progress_elem"
-                      initial={{ width: 0 }}
-                      transition={{ duration: 1.5 }}
-                      whileInView={{ width: `${item.percentage}%` }}
-                      exit={{ width: 0 }}
+                      style={{ width: `${item.percentage}%`, transformOrigin: "left" }}
+                      initial={{ scaleX: 0 }}
+                      transition={{ duration: 0.7 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={{ once: true, amount: 0.3 }}
                     />
                   </div>
                 </div>
@@ -52,10 +53,11 @@ const IKnow = () => {
                   <div className="whatiknow_box_skill_progress">
                     <motion.div
                       className="whatiknow_box_skill_progress_elem"
-                      initial={{ width: 0 }}
-                      transition={{ duration: 1.5 }}
-                      whileInView={{ width: `${item.percentage}%` }}
-                      exit={{ width: 0 }}
+                      style={{ width: `${item.percentage}%`, transformOrigin: "left" }}
+                      initial={{ scaleX: 0 }}
+                      transition={{ duration: 0.7 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={{ once: true, amount: 0.3 }}
                     />
                   </div>
                 </div>
@@ -74,10 +76,11 @@ const IKnow = () => {
                   <div className="whatiknow_box_skill_progress">
                     <motion.div
                       className="whatiknow_box_skill_progress_elem"
-                      initial={{ width: 0 }}
-                      transition={{ duration: 1.5 }}
-                      whileInView={{ width: `${item.percentage}%` }}
-                      exit={{ width: 0 }}
+                      style={{ width: `${item.percentage}%`, transformOrigin: "left" }}
+                      initial={{ scaleX: 0 }}
+                      transition={{ duration: 0.7 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={{ once: true, amount: 0.3 }}
                     />
                   </div>
                 </div>
@@ -96,10 +99,11 @@ const IKnow = () => {
                   <div className="whatiknow_box_skill_progress">
                     <motion.div
                       className="whatiknow_box_skill_progress_elem"
-                      initial={{ width: 0 }}
-                      transition={{ duration: 1.5 }}
-                      whileInView={{ width: `${item.percentage}%` }}
-                      exit={{ width: 0 }}
+                      style={{ width: `${item.percentage}%`, transformOrigin: "left" }}
+                      initial={{ scaleX: 0 }}
+                      transition={{ duration: 0.7 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={{ once: true, amount: 0.3 }}
                     />
                   </div>
                 </div>

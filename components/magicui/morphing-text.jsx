@@ -1,5 +1,5 @@
 "use client";;
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -120,13 +120,31 @@ const SvgFilters = () => (
 export const MorphingText = ({
   texts,
   className,
-}) => (
-  <div
-    className={cn(
-      "relative mx-auto h-16 w-full max-w-screen-md text-left font-sans header-h font-bold leading-none [filter:url(#threshold)_blur(0.6px)] md:h-24 underline",
-      className
-    )}>
-    <Texts texts={texts} />
-    <SvgFilters />
-  </div>
-);
+}) => {
+  const [isMobile, setIsMobile] = useState(true);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateViewport = (event) => setIsMobile(event.matches);
+    updateViewport(mediaQuery);
+    mediaQuery.addEventListener("change", updateViewport, { passive: true });
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
+
+  return (
+    <div
+      className={cn(
+        "relative mx-auto h-16 w-full max-w-screen-md text-left font-sans header-h font-bold leading-none md:h-24",
+        !isMobile && "[filter:url(#threshold)_blur(0.6px)] underline",
+        className
+      )}
+    >
+      {isMobile ? <span className="header-morph-static">DEVELOPER</span> : (
+        <>
+          <Texts texts={texts} />
+          <SvgFilters />
+        </>
+      )}
+    </div>
+  );
+};

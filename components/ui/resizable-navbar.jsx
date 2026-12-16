@@ -4,53 +4,45 @@ import { IconMenu2, IconX } from "@tabler/icons-react";
 import {
   motion,
   AnimatePresence,
-  useScroll,
-  useMotionValueEvent,
 } from "motion/react";
 import Link from "next/link";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 export const Navbar = ({ children, className }) => {
   const ref = useRef(null);
-  const { scrollY } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
   const [visible, setVisible] = useState(false);
   const [isNavbarVisible, setIsNavbarVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    // Update visibility state for styling
-    if (latest > 100) {
-      setVisible(true);
-    } else {
-      setVisible(false);
-    }
+  useEffect(() => {
+    let frame = 0;
+    const updateScrollState = () => {
+      frame = 0;
+      const currentScrollY = window.scrollY;
+      const scrollDifference = currentScrollY - lastScrollY.current;
+      const nextVisible = currentScrollY > 100;
 
-    // Handle navbar show/hide based on scroll direction
-    const currentScrollY = latest;
-    const scrollDifference = currentScrollY - lastScrollY;
-    
-    // Always show navbar at the top of the page
-    if (currentScrollY <= 50) {
-      setIsNavbarVisible(true);
-    } else {
-      // Only hide/show based on scroll direction when not at top
-      if (Math.abs(scrollDifference) > 3) { // Reduced threshold for more responsive behavior
-        if (scrollDifference > 0 && currentScrollY > 100) {
-          // Scrolling down - hide navbar
-          setIsNavbarVisible(false);
-        } else if (scrollDifference < 0) {
-          // Scrolling up - show navbar
-          setIsNavbarVisible(true);
-        }
+      setVisible((previous) => previous === nextVisible ? previous : nextVisible);
+      if (currentScrollY <= 50) {
+        setIsNavbarVisible((previous) => previous ? previous : true);
+      } else if (Math.abs(scrollDifference) > 3) {
+        const nextNavbarVisible = !(scrollDifference > 0 && currentScrollY > 100);
+        setIsNavbarVisible((previous) => previous === nextNavbarVisible ? previous : nextNavbarVisible);
       }
-    }
-    
-    setLastScrollY(currentScrollY);
-  });
+      lastScrollY.current = currentScrollY;
+    };
+    const handleScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateScrollState);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
     <motion.div
@@ -153,24 +145,10 @@ export const MobileNav = ({ children, className, visible, isNavbarVisible }) => 
   return (
     <motion.div
       animate={{
-        backdropFilter: visible ? "blur(10px)" : "none",
-        boxShadow: visible
-          ? "0 0 24px rgba(34, 42, 53, 0.06), 0 1px 1px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(34, 42, 53, 0.04), 0 0 4px rgba(34, 42, 53, 0.08), 0 16px 68px rgba(47, 48, 55, 0.05), 0 1px 0 rgba(255, 255, 255, 0.1) inset"
-          : "none",
-        width: visible ? "90%" : "100%",
-        paddingRight: visible ? "12px" : "0px",
-        paddingLeft: visible ? "12px" : "0px",
-        borderRadius: visible ? "4px" : "2rem",
-        y: visible ? 20 : 0,
-      }}
-      transition={{
-        type: "spring",
-        stiffness: 200,
-        damping: 50,
+        y: 0,
       }}
       className={cn(
-        "relative z-50 mx-auto flex w-full max-w-[calc(100vw-2rem)] flex-col items-center justify-between bg-transparent px-0 py-2 lg:hidden",
-        visible && "bg-white/80",
+        "relative z-50 mx-auto flex w-full max-w-[calc(100vw-2rem)] flex-col items-center justify-between rounded-[2rem] bg-[#11151c]/90 px-3 py-2 shadow-none backdrop-blur-none lg:hidden",
         className
       )}
     >
@@ -221,10 +199,18 @@ export const MobileNavMenu = ({ children, className, isOpen, onClose }) => {
 };
 
 export const MobileNavToggle = ({ isOpen, onClick, visible }) => {
-  return isOpen ? (
-    <IconX className={cn("text-white", visible && "text-black")} onClick={onClick} />
-  ) : (
-    <IconMenu2 className={cn("text-white", visible && "text-black")} onClick={onClick} />
+  const Icon = isOpen ? IconX : IconMenu2;
+
+  return (
+    <button
+      type="button"
+      aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+      aria-expanded={isOpen}
+      onClick={onClick}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c59a52]"
+    >
+      <Icon aria-hidden="true" className={cn("text-white", visible && "text-black")} />
+    </button>
   );
 };
 

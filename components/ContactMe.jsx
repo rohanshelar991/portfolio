@@ -1,5 +1,8 @@
+"use client";
+
 import ContactForm from "./privateClientComponents/ContactForm";
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 
 const EarthCanvas = dynamic(() => import("./Earth"), {
   ssr: true,
@@ -11,6 +14,16 @@ const EarthCanvas = dynamic(() => import("./Earth"), {
 });
 
 const ContactMe = () => {
+  const [isMobile, setIsMobile] = useState(true);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateViewport = (event) => setIsMobile(event.matches);
+    updateViewport(mediaQuery);
+    mediaQuery.addEventListener("change", updateViewport, { passive: true });
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
+
   return (
     <div id="contactme_wrapper">
       <div className="contactme_header">
@@ -37,7 +50,7 @@ const ContactMe = () => {
               <span>Collaborations</span>
             </div>
           </div>
-          <EarthCanvas />
+          {!isMobile && <EarthCanvas />}
         </div>
         <div className="contactme_form">
           <ContactForm />

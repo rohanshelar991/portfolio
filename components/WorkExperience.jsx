@@ -1,14 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useMemo } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { motion } from "framer-motion";
 import { experience } from "@/constants";
 import { useResponsiveJSX } from "@/hooks/useResponsiveJSX";
 import { cn } from "@/lib/utils";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const WorkExperience = () => {
   const sectionRef = useRef(null);
@@ -20,38 +16,52 @@ const WorkExperience = () => {
   const totalWidth = useMemo(() => experience.length * itemWidth, [itemWidth]);
 
   useEffect(() => {
-    // Pin the entire section for horizontal scroll effect
-    const pin = gsap.fromTo(
-      sectionRef.current,
-      { translateX: 0 },
-      {
-        translateX: `-${totalWidth}px`,
-        ease: "none",
-        duration: 1,
-        scrollTrigger: {
-          trigger: triggerRef.current,
-          start: "top top",
-          end: `${totalWidth}px bottom`,
-          scrub: 1,
-          pin: true,
-          markers: false,
-        },
-      }
-    );
+    if (window.matchMedia("(max-width: 767px)").matches) return;
 
-    ScrollTrigger.create({
-      trigger: headerRef.current,
-      start: "top top",
-      end: `${totalWidth + 600} top`,
-      scrub: true,
-      pin: true,
-      pinSpacing: false,
-      markers: false,
-    });
+    let cancelled = false;
+    let pin;
+    let headerPin;
+    const setupDesktopScroll = async () => {
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/dist/ScrollTrigger"),
+      ]);
+      if (cancelled) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      pin = gsap.fromTo(
+        sectionRef.current,
+        { translateX: 0 },
+        {
+          translateX: `-${totalWidth}px`,
+          ease: "none",
+          duration: 1,
+          scrollTrigger: {
+            trigger: triggerRef.current,
+            start: "top top",
+            end: `${totalWidth}px bottom`,
+            scrub: 1,
+            pin: true,
+          },
+        }
+      );
+
+      headerPin = ScrollTrigger.create({
+        trigger: headerRef.current,
+        start: "top top",
+        end: `${totalWidth + 600} top`,
+        scrub: true,
+        pin: true,
+        pinSpacing: false,
+      });
+    };
+    setupDesktopScroll();
 
     return () => {
-      pin.kill();
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      cancelled = true;
+      pin?.scrollTrigger?.kill();
+      pin?.kill();
+      headerPin?.kill();
     };
   }, [totalWidth]);
 

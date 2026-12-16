@@ -13,20 +13,13 @@ import {
   MobileNavToggle,
   MobileNavMenu,
 } from "@/components/ui/resizable-navbar";
-import { gsap } from "gsap";
-import { ScrollToPlugin } from "gsap/dist/ScrollToPlugin";
 
 const NavigationBar = () => {
-  gsap.registerPlugin(ScrollToPlugin);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
 
   const scrollToSection = (sectionId) => {
-    gsap.to(window, {
-      duration: 1.5,
-      scrollTo: { y: sectionId },
-      ease: "power2.inOut",
-    });
+    document.querySelector(sectionId)?.scrollIntoView({ behavior: "smooth" });
   };
 
   const navItems = [

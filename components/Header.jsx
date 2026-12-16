@@ -2,11 +2,10 @@
 
 import { FaEnvelope, FaGithub, FaFileAlt } from "react-icons/fa";
 import { motion } from "framer-motion";
-import ScrollToPlugin from "gsap/dist/ScrollToPlugin";
-import { gsap } from "gsap";
 import dynamic from "next/dynamic";
 import { MorphingText } from "@/components/magicui/morphing-text";
 import { quickHighlights } from "@/constants";
+import { useEffect, useState } from "react";
 
 const ComputersCanvas = dynamic(() => import("./Computers"), {
   ssr: true,
@@ -18,13 +17,22 @@ const ComputersCanvas = dynamic(() => import("./Computers"), {
 });
 
 const Header = () => {
-  gsap.registerPlugin(ScrollToPlugin);
+  const [isMobile, setIsMobile] = useState(true);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateViewport = (event) => setIsMobile(event.matches);
+    updateViewport(mediaQuery);
+    mediaQuery.addEventListener("change", updateViewport, { passive: true });
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
 
   const handleScrollToAbout = () => {
-    gsap.to(window, {
-      duration: 1.2,
-      scrollTo: { y: "#aboutme" },
-    });
+    document.querySelector("#aboutme")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleScrollToProjects = () => {
+    document.querySelector("#myprojects_wrapper")?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
@@ -34,7 +42,7 @@ const Header = () => {
       <div className="header_fx header_fx_three" />
       <div className="header_main_wrapper max-w-7xl w-full h-[100lvh]">
         <div className="header_model h-[100lvh] ">
-            <ComputersCanvas />
+            {!isMobile && <ComputersCanvas />}
         </div>
         <div className="header_textuals_wrapper h-full absolute w-[100vw] top-0 left-0 flex items-center justify-center">
           <div className="header_textual h-full max-w-7xl flex flex-col justify-center pr-[4%] lg:pr-[10%] pl-[4%] lg:pl-[5%]">
@@ -90,7 +98,7 @@ const Header = () => {
               <a href="/resume.pdf" target="_blank" rel="noreferrer" className="header_primary_cta">
                 View Resume
               </a>
-              <button onClick={() => gsap.to(window, { duration: 1.2, scrollTo: { y: "#myprojects_wrapper" } })} className="header_secondary_cta">
+              <button onClick={handleScrollToProjects} className="header_secondary_cta">
                 Explore Projects
               </button>
             </motion.div>
@@ -172,11 +180,11 @@ const Header = () => {
         </div>
       </div>
 
-      <div className="absolute xs:bottom-10 bottom-10 w-full flex justify-center items-center">
+      <div className="header_scroll_cta absolute xs:bottom-10 bottom-10 w-full flex justify-center items-center">
         <motion.button
           onClick={handleScrollToAbout}
-          animate={{ y: [0, 20, 0] }}
-          transition={{
+          animate={isMobile ? { y: 0 } : { y: [0, 20, 0] }}
+          transition={isMobile ? { duration: 0 } : {
             duration: 1.5,
             repeat: Infinity,
             repeatType: "loop",
@@ -185,8 +193,8 @@ const Header = () => {
         >
           <div className="w-[26px] h-[55px] lg:w-[35px] lg:h-[64px] rounded-3xl border-4 border-secondary flex justify-center items-start p-2">
             <motion.div
-              animate={{ y: [0, 20, 0] }}
-              transition={{
+              animate={isMobile ? { y: 0 } : { y: [0, 20, 0] }}
+              transition={isMobile ? { duration: 0 } : {
                 duration: 1.5,
                 repeat: Infinity,
                 repeatType: "loop",
